@@ -25,25 +25,49 @@ missing=()
 for pkg in {{ .packages.debian.apt | join " " }}; do
     dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
 done
-# eza is packaged from Debian 13; older releases ship exa
-if ! command -v eza >/dev/null 2>&1 && ! command -v exa >/dev/null 2>&1; then
-    if apt-cache show eza >/dev/null 2>&1; then missing+=(eza); else missing+=(exa); fi
-fi
+need_ls=0
+command -v eza >/dev/null 2>&1 || command -v exa >/dev/null 2>&1 || need_ls=1
 
-if [ "${#missing[@]}" -gt 0 ]; then
+# True when apt can actually install the package ("apt-cache show" also
+# succeeds for packages that are only known by name).
+installable() {
+    apt-cache policy "$1" 2>/dev/null | grep -q 'Candidate: [^(]'
+}
+
+if [ "${#missing[@]}" -gt 0 ] || [ "$need_ls" -eq 1 ]; then
+    can_install=1
     if [ "$(id -u)" -eq 0 ]; then
         run=""
     elif command -v sudo >/dev/null 2>&1 && { sudo -n true 2>/dev/null || [ -t 0 ]; }; then
         run="sudo"
     else
+        can_install=0
+        [ "$need_ls" -eq 1 ] && missing+=("eza (or exa)")
         echo "dotfiles: no root or sudo; install these yourself when you can: ${missing[*]}" >&2
-        missing=()
     fi
-    if [ "${#missing[@]}" -gt 0 ]; then
-        echo "dotfiles: installing ${missing[*]}"
+    if [ "$can_install" -eq 1 ]; then
+        # Refresh first: a new VM's package lists are often empty or stale.
         $run apt-get update -qq
-        DEBIAN_FRONTEND=noninteractive $run apt-get install -y -qq "${missing[@]}" \
-            || echo "dotfiles: some packages failed to install" >&2
+        # eza is packaged from Debian 13; older releases ship exa instead.
+        if [ "$need_ls" -eq 1 ]; then
+            if installable eza; then missing+=(eza)
+            elif installable exa; then missing+=(exa)
+            else echo "dotfiles: neither eza nor exa is available from apt; ls stays plain" >&2
+            fi
+        fi
+        if [ "${#missing[@]}" -gt 0 ]; then
+            echo "dotfiles: installing ${missing[*]}"
+            if ! DEBIAN_FRONTEND=noninteractive $run apt-get install -y -qq "${missing[@]}"; then
+                # apt refuses the whole batch when one package is unavailable,
+                # so retry one at a time and report only the ones that fail.
+                failed=()
+                for pkg in "${missing[@]}"; do
+                    DEBIAN_FRONTEND=noninteractive $run apt-get install -y -qq "$pkg" >/dev/null 2>&1 \
+                        || failed+=("$pkg")
+                done
+                [ "${#failed[@]}" -gt 0 ] && echo "dotfiles: could not install: ${failed[*]}" >&2
+            fi
+        fi
     fi
 fi
 

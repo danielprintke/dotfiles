@@ -442,4 +442,4 @@ if-shell 'test -r ~/.tmux/local.conf' \
     'source-file ~/.tmux/local.conf'
 
 # Run all plugins' scripts
-run '~/.tmux/plugins/tpm/tpm'
+if-shell 'test -x ~/.tmux/plugins/tpm/tpm' "run '~/.tmux/plugins/tpm/tpm'"

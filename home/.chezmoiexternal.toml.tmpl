@@ -38,12 +38,8 @@
     stripComponents = 1
     refreshPeriod = "720h"
 
-# tpm itself; the other tmux plugins are installed by tpm (see .chezmoiscripts)
-# A git clone, because tpm manages (and updates) itself as a git checkout.
-[".tmux/plugins/tpm"]
-    type = "git-repo"
-    url = "https://github.com/tmux-plugins/tpm.git"
-    refreshPeriod = "720h"
+# tpm is not listed here: it has to be a git checkout, and git may not be
+# installed yet when chezmoi reads this file. The tmux plugin script clones it.
 
 [".vim/pack/tpope/start/fugitive"]
     type = "archive"

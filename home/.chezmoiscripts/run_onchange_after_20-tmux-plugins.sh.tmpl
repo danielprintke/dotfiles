@@ -1,12 +1,21 @@
 {{- if ne .chezmoi.os "windows" -}}
 #!/bin/bash
-# Installs tmux plugins with tpm. Re-runs when the plugin list in tmux.conf changes.
+# Clones tpm and installs the tmux plugins with it. Re-runs when the plugin list
+# in tmux.conf changes, or when git or tmux appear on a host that lacked them.
+# tools: {{ lookPath "git" }} {{ lookPath "tmux" }}
 # plugins: {{ regexFindAll "@plugin '[^']+'" (include "dot_tmux/tmux.conf.tmpl") -1 | join " " | sha256sum }}
 set -u
 tpm="$HOME/.tmux/plugins/tpm"
 if ! command -v tmux >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
     echo "dotfiles: tmux or git missing; skipping tmux plugin install." >&2
     exit 0
+fi
+if [ ! -d "$tpm/.git" ]; then
+    # tpm updates itself as a git checkout, so it is cloned rather than unpacked
+    rm -rf "$tpm"
+    mkdir -p "$HOME/.tmux/plugins"
+    git clone -q --depth 1 https://github.com/tmux-plugins/tpm.git "$tpm" \
+        || echo "dotfiles: could not clone tpm" >&2
 fi
 if [ -x "$tpm/bin/install_plugins" ]; then
     "$tpm/bin/install_plugins" ||  echo "dotfiles: tpm plugin install reported errors" >&2

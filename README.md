@@ -47,7 +47,7 @@ overwritten by the next apply (`chezmoi diff` shows them first).
 - `home/.chezmoi.toml.tmpl` works out the OS, WSL, root/sudo and Homebrew
   prefix, and asks the init questions.
 - `home/.chezmoiexternal.toml.tmpl` downloads oh-my-zsh, powerlevel10k, the
-  zsh plugins, tpm and vim-fugitive. Bump a version by editing its URL.
+  zsh plugins and vim-fugitive (tpm is cloned by the tmux plugin script). Bump a version by editing its URL.
 - `home/.chezmoidata/packages.yaml` lists the packages each OS needs; a script
   installs the missing ones (and only reports them where there is no sudo).
 - `home/.chezmoiignore` keeps OS-specific files off the wrong OS.
