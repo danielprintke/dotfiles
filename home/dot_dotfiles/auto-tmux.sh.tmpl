@@ -1,0 +1,16 @@
+# Managed by chezmoi. Sourced from ~/.bashrc and ~/.zshrc on remote hosts.
+# On an interactive SSH login outside tmux: attach to the session named at
+# `chezmoi init`, creating it if it is not running. tmux starts zsh (see
+# default-shell in ~/.tmux/tmux.conf). Detaching returns to the login shell;
+# from there, reach the server with: tmux -S ~/.tmux/tmux.socket attach
+# Change the name or turn this off with `chezmoi init --prompt`.
+case $- in
+    *i*) ;;
+    *) return 0 ;;
+esac
+if [ -z "${TMUX:-}" ] && [ -n "${SSH_CONNECTION:-}" ] && command -v tmux >/dev/null 2>&1; then
+    # The socket lives in ~/.tmux rather than /tmp: it survives /tmp cleanups
+    # and avoids permission clashes on shared hosts.
+    mkdir -p "$HOME/.tmux"
+    tmux -S "$HOME/.tmux/tmux.socket" new-session -A -s {{ .tmux_session | squote }}
+fi

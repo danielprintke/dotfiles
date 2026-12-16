@@ -1,0 +1,11 @@
+#!/bin/sh
+# Keeps the ~/.bashrc that is already on the host (the distro's or your own)
+# and only adds or removes the one line that starts tmux on SSH login.
+current=$(cat)
+if [ -n "$current" ]; then
+    printf '%s\n' "$current" | grep -v '# dotfiles: auto-tmux$'
+fi
+{{- if and (hasKey . "auto_tmux") .auto_tmux }}
+echo '[ -r "$HOME/.dotfiles/auto-tmux.sh" ] && . "$HOME/.dotfiles/auto-tmux.sh"  # dotfiles: auto-tmux'
+{{- end }}
+exit 0

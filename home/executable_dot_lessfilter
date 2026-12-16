@@ -9,7 +9,10 @@ if [ "$kind" = directory ]; then
     #eza -1 --git -hl --color=always --icons "$1"
     #eza --git -hl --color=always --icons "$1"
 elif [ "$category" = image ]; then
-    chafa --color-space din99d "$1"
+    # Character art sized to the preview pane. Without -f, chafa may pick an
+    # inline-image protocol (sixel, kitty, iTerm) that less and fzf show as blank.
+    chafa -f symbols --animate off --color-space din99d \
+        -s "${FZF_PREVIEW_COLUMNS:-80}x${FZF_PREVIEW_LINES:-25}" "$1"
     exiftool "$1"
 elif [ "$kind" = vnd.openxmlformats-officedocument.spreadsheetml.sheet ] || \
     [ "$kind" = vnd.ms-excel ]; then

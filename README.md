@@ -22,7 +22,9 @@ Windows (PowerShell), then repeat the Linux line inside WSL Debian:
     winget install twpayne.chezmoi
     chezmoi init --apply <github-user>
 
-`init` asks three things once per machine: git name, git email, and which
+`init` asks a few things once per machine: git name, git email, on Linux
+whether to attach to tmux automatically on SSH login (and that session's name,
+default `<hostname>_tmux`), and which
 secrets backend to use. Answers are kept in `~/.config/chezmoi/chezmoi.toml`
 on that machine, not in this repo.
 

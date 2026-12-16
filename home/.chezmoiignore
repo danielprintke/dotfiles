@@ -2,6 +2,12 @@
 {{ if ne .chezmoi.os "darwin" }}
 .dotfiles/wificonnect
 {{ end }}
+{{ if ne .chezmoi.os "linux" }}
+.bashrc
+{{ end }}
+{{ if not (and (hasKey . "auto_tmux") .auto_tmux) }}
+.dotfiles/auto-tmux.sh
+{{ end }}
 {{ if eq .chezmoi.os "windows" }}
 .zshrc
 .zshenv

@@ -40,6 +40,17 @@
 {{- $email := promptStringOnce . "email" "Git email (blank to skip)" "" -}}
 {{- $backend := promptChoiceOnce . "secrets_backend" "Secrets backend" (list "lastpass" "bitwarden" "none") $defaultBackend -}}
 
+{{- /* Remote Linux hosts: drop into a named tmux session on SSH login. */ -}}
+{{- $autoTmux := false -}}
+{{- $tmuxSession := "" -}}
+{{- if eq $os "linux" -}}
+{{-   $autoTmux = promptBoolOnce . "auto_tmux" "Attach to tmux automatically on SSH login" (not $isWSL) -}}
+{{-   if $autoTmux -}}
+{{-     $tmuxSession = promptStringOnce . "tmux_session" "Name of that tmux session" (printf "%s_tmux" .chezmoi.hostname) -}}
+{{-     $tmuxSession = regexReplaceAll "[^A-Za-z0-9_-]" $tmuxSession "_" -}}
+{{-   end -}}
+{{- end -}}
+
 [data]
     osid = {{ $osid | quote }}
     is_debian = {{ $isDebian }}
@@ -50,6 +61,8 @@
     name = {{ $name | quote }}
     email = {{ $email | quote }}
     secrets_backend = {{ $backend | quote }}
+    auto_tmux = {{ $autoTmux }}
+    tmux_session = {{ $tmuxSession | quote }}
 
 [add]
     # Refuse to add files that look like they contain secrets: this repo is public.

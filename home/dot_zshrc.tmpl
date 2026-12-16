@@ -3,6 +3,12 @@
 
 export LESSOPEN='|~/.lessfilter %s'
 
+{{- if ne .chezmoi.os "darwin" }}
+# Remote hosts where zsh is the login shell: attach to tmux on SSH login.
+# (Where bash is the login shell, ~/.bashrc does this before zsh ever starts.)
+[[ -r ~/.dotfiles/auto-tmux.sh ]] && source ~/.dotfiles/auto-tmux.sh
+
+{{ end -}}
 # Prompt at bottom of screen when opening new tmux tab
 if [[ -n "$TMUX" ]]; then
   # Get the history size of the active pane
