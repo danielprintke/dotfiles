@@ -1,0 +1,12 @@
+# Legacy copies: contain runtime state, client paths and credentials. Never commit.
+/mac/
+/linux-debian/
+
+# Private work overlay (its own git repo, internal GitLab)
+/work/
+
+# Local test output and project-local tools
+/.test/
+/.bin/
+
+.DS_Store

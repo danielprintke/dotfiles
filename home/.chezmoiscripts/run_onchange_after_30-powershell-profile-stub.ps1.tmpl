@@ -1,0 +1,14 @@
+{{- if eq .chezmoi.os "windows" -}}
+# The real profile is ~/.config/powershell/profile.ps1 (managed by chezmoi).
+# Windows PowerShell looks in Documents, which may be redirected to OneDrive, so
+# ask PowerShell where its profile lives and write a one-line stub there.
+$real = Join-Path $HOME '.config\powershell\profile.ps1'
+$stub = ". '$real'"
+$target = $PROFILE.CurrentUserAllHosts
+$dir = Split-Path -Parent $target
+if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+if (-not (Test-Path $target) -or -not (Select-String -Path $target -SimpleMatch $real -Quiet)) {
+    Add-Content -Path $target -Value $stub
+    Write-Host "dotfiles: linked $target to $real"
+}
+{{- end -}}

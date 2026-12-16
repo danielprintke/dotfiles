@@ -1,0 +1,44 @@
+# Packages the dotfiles expect. Installed by .chezmoiscripts/run_onchange_before_10-install-packages.*
+# Editing this file re-runs the install script on the next `chezmoi apply`.
+packages:
+  darwin:
+    brews:
+      - bat
+      - chafa
+      - coreutils
+      - csvkit
+      - exiftool
+      - eza
+      - fzf
+      - lesspipe
+      - tmux
+      - tree
+      - watch
+  debian:
+    apt:
+      - bat
+      - chafa
+      - csvkit
+      - curl
+      - file
+      - fzf
+      - git
+      - iproute2
+      - less
+      - libimage-exiftool-perl
+      - most
+      - tmux
+      - tree
+      - vim
+      - zsh
+  windows:
+    winget:
+      - Git.Git
+      - Microsoft.PowerShell
+      - Microsoft.WindowsTerminal
+      - JanDeDobbeleer.OhMyPosh
+      - junegunn.fzf
+      - eza-community.eza
+      - sharkdp.bat
+      - vim.vim
+      - Bitwarden.CLI

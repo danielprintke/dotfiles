@@ -1,0 +1,8 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Windows Terminal rewrites settings.json itself, so only the keys below are
+       enforced; everything else in the file is preserved (comments are not). */ -}}
+{{- $settings := dict -}}
+{{- if .chezmoi.stdin -}}{{- $settings = fromJsonc .chezmoi.stdin -}}{{- end -}}
+{{- $settings = setValueAtPath "profiles.defaults.font.face" "MesloLGM Nerd Font" $settings -}}
+{{- $settings = setValueAtPath "copyOnSelect" false $settings -}}
+{{ toPrettyJson "    " $settings }}

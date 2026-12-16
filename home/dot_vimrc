@@ -1,0 +1,257 @@
+"" Daniel's Vim Config
+
+" Set VIM yank and paster to always use the system clipboard. ON MAC REQUIRES a custom brew install of vim to enable +clipboard support
+if system('uname -s') == "Darwin\n"
+  set clipboard=unnamed     "OSX
+else
+  set clipboard=unnamedplus "Linux
+endif
+
+" Remember location in file when returning to a recently editted file
+" SAVES SOOO MUCH TIME!
+if has("autocmd")
+  au BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "normal! g'\"" | endif
+endif
+
+set ttimeoutlen=0                       " Removes that annoying delay when hitting esc in insert mode (So annoying when this is not 0)
+set backspace=indent,eol,start          " Allow backspacing start and end of line as well as indents on new vim
+set mouse=a                             " Allows mouse to be used for scrolling, selection directly into visual mode so no number lines in selection
+syntax on                               " syntax highlighting
+set number                              " Enables line numbers on the left
+set showmatch                           " will highlight the matching ending and starting containing charcters .e.g ( )
+" colorscheme peachpuff                   " The default color scheme on kali to keep it consistent
+set ignorecase                          " Ignore case to perform case insensitive searches
+set smartcase                           " Smart case to be case sensitive when using Capitals but not when all lowercase
+set laststatus=2                        " Always on status bar
+set list                                " Enabled below
+set listchars=tab:▷⋅,trail:⋅,nbsp:⋅     " Shows tabs and trailing spaces
+
+filetype plugin indent on               " Filetype specific indents (May want to disable this)
+set tabstop=4                           " show existing tab with 4 spaces width
+set shiftwidth=4                        " when indenting with '>', use 4 spaces width
+set expandtab                           " On pressing tab, insert 4 spaces
+set hlsearch
+
+
+" StatusLine Config
+
+set statusline=
+set statusline+=%2*                                    " Set Hightlight color group
+set statusline+=%<\ %{g:mode_map[mode()]}%<\             " Provides a Color coded label telling what VIM mode you are in (see code below)
+set statusline+=%1*                                    " Set Hightlight color group
+set statusline+=\                                      " Space
+set statusline+=%#todo#                                " Switch to error highlight
+set statusline+=[%{strlen(&ft)?&ft:'none'},            " Filetype
+set statusline+=%{strlen(&fenc)?&fenc:'none'},         " File encoding
+set statusline+=%{&ff}]                                " File format
+set statusline+=%1*                                    " Set Hightlight color group
+set statusline+=\                                      " Space
+set statusline+=%F                                     " Full directory path of current file
+set statusline+=\                                      " Space
+set statusline+=[%{FileSize()}]                        " File size
+set statusline+=\                                      " Space
+set statusline+=%2*%{GitInfo()}                        " Git Branch name
+set statusline+=%1*                                    " Set Hightlight color group
+set statusline+=\                                      " Space
+set statusline+=%1*\ %{ReadOnly()}                     " Shows a lock icon if ReadOnly file
+set statusline+=%h                                     " Help buffer flag, text is [help]
+set statusline+=%m                                     " Shows a '+' if the file has been modified
+set statusline+=%w                                     " Preview window flag, text is [Preview]
+set statusline+=%#error#                               " Error highlighting
+set statusline+=%{StatuslineTabWarning()}              " Display a warning if &et is wrong, or we have mixed-indenting
+set statusline+=%{StatuslineTrailingSpaceWarning()}    " Display a warning if there is empty space after a line
+set statusline+=%1*                                    " Set Hightlight color group
+set statusline+=%=                                     " Align to the Right Side
+set statusline+=\                                      " Space
+set statusline+=L\ %l/%L\ C\ %-2c                      " L = line/total + C = column/character
+set statusline+=%1*                                    " Set Hightlight color group
+set statusline+=[%P]                                   " Percentage of the file the cursor is at (Top at top of file - Bot at bottom)
+set statusline+=\                                      " Space
+
+" Color profiles for statusline contents
+
+hi User2 ctermbg=lightgreen ctermfg=black guibg=lightgreen guifg=black
+hi User1 ctermbg=black ctermfg=white guibg=black guifg=white
+hi User3 ctermbg=black ctermfg=lightblue guibg=black guifg=lightblue
+hi User4 ctermbg=black ctermfg=lightgreen guibg=black guifg=lightgreen
+hi User5 ctermbg=black ctermfg=magenta guibg=black guifg=magenta
+
+" Functions for vim mode text
+
+let g:mode_map = {
+\ '__' : ' - ',
+\ 'c' : 'COMMAND',
+\ 'i' : 'INSERT',
+\ 'ic' : 'INSERT',
+\ 'ix' : 'INSERT',
+\ 'n' : 'NORMAL',
+\ 'multi' : 'MULTI',
+\ 'ni' : 'NORMAL',
+\ 'no' : 'NORMAL',
+\ 'R' : 'REPLACE',
+\ 'Rv' : 'REPLACE',
+\ 's' : 'I-SELECT',
+\ 'S' : 'I-SELECT',
+\ 't' : 'TERMINAL',
+\ 'v' : 'VISUAL',
+\ 'V' : 'VISUAL',
+\ '' : 'V-BLOCK',
+\ '!' : 'SHELL',
+\ }
+
+
+"function! StatuslineMode()
+"  let l:mode=mode()
+"  if l:mode==#"n"
+"    return "NORMAL"
+"  elseif l:mode==?"v"
+"    return "VISUAL"
+"  elseif l:mode==#"i"
+"    return "INSERT"
+"  elseif l:mode==#"R"
+"    return "REPLACE"
+"  elseif l:mode==?"s"
+"    return "SELECT"
+"  elseif l:mode==#"t"
+"    return "TERMINAL"
+"  elseif l:mode==#"c"
+"    return "COMMAND"
+"  elseif l:mode==#"!"
+"    return "SHELL"
+"  endif
+"endfunction
+
+" Show padlock on readonly files
+
+function! ReadOnly()
+  if &readonly || !&modifiable
+    return ''
+  else
+    return ''
+endfunction
+
+" Show file size with human readable notation
+
+function! FileSize()
+  let bytes = getfsize(expand('%:p'))
+  if (bytes >= 1024)
+    let kbytes = bytes / 1024
+  endif
+  if (exists('kbytes') && kbytes >= 1000)
+    let mbytes = kbytes / 1000
+  endif
+  if bytes <= 0
+    return '0'
+  endif
+  if (exists('mbytes'))
+    return mbytes . 'MB'
+  elseif (exists('kbytes'))
+    return kbytes . 'KB'
+  else
+    return bytes . 'B'
+  endif
+endfunction
+
+" Note if file is from a git repo, up to date, and the branch 
+" using the fugitive git plugin to perform git commands within vim
+" https://github.com/tpope/vim-fugitive
+
+function! GitInfo()
+  let git = FugitiveHead()
+  if git != ''
+    return '   '.FugitiveHead().' '
+  else
+    return ''
+endfunction
+
+
+" Recalculate the tab warning flag when idle and after writing
+autocmd cursorhold,bufwritepost * unlet! b:statusline_tab_warning
+
+" Return '[&et]' if expandtab is set wrong
+" Return '[mixed-indenting]' if spaces and tabs are used to indent
+" Return an empty string if everything is fine
+
+function! StatuslineTabWarning()
+    if !exists("b:statusline_tab_warning")
+        let tabs = search('^\t', 'nw') != 0
+        let spaces = search('^ ', 'nw') != 0
+
+        if tabs && spaces
+            let b:statusline_tab_warning =  '[mixed-indenting]'
+        elseif (spaces && !&et) || (tabs && &et)
+            let b:statusline_tab_warning = '[&et]'
+        else
+            let b:statusline_tab_warning = ''
+        endif
+    endif
+    return b:statusline_tab_warning
+endfunction
+
+" Recalculate the trailing whitespace warning when idle, and after saving
+autocmd cursorhold,bufwritepost * unlet! b:statusline_trailing_space_warning
+
+" Return '[\s]' if trailing white space is detected
+" Return an empty string if everything is fine
+function! StatuslineTrailingSpaceWarning()
+    if !exists("b:statusline_trailing_space_warning")
+        if search('\s\+$', 'nw') != 0
+            let b:statusline_trailing_space_warning = '[\s]'
+        else
+            let b:statusline_trailing_space_warning = ''
+        endif
+    endif
+    return b:statusline_trailing_space_warning
+endfunction
+
+
+
+
+if &term =~ "screen"
+    let &t_BE = "\e[?2004h"
+    let &t_BD = "\e[?2004l"
+    exec "set t_PS=\e[200~"
+    exec "set t_PE=\e[201~"
+endif
+
+
+"let &t_SI .= "\<Esc>[?2004h"
+"let &t_EI .= "\<Esc>[?2004l"
+"
+"inoremap <special> <expr> <Esc>[200~ XTermPasteBegin()
+"
+"function! XTermPasteBegin()
+"  set pastetoggle=<Esc>[201~
+"  set paste
+"  return ""
+"endfunction
+
+
+" Automatically enable paste mode when pasting from clipboard, modified specifically for TMUX 
+"function! WrapForTmux(s)
+"  if !exists('$TMUX')
+"    return a:s
+"  endif
+"
+"  let tmux_start = "\<Esc>Ptmux;"
+"  let tmux_end = "\<Esc>\\"
+"
+"  return tmux_start . substitute(a:s, "\<Esc>", "\<Esc>\<Esc>", 'g') . tmux_end
+"endfunction
+"
+"let &t_SI .= WrapForTmux("\<Esc>[?2004h")
+"let &t_EI .= WrapForTmux("\<Esc>[?2004l")
+"
+"function! XTermPasteBegin()
+"  set pastetoggle=<Esc>[201~
+"  set paste
+"  return ""
+"endfunction
+"
+"inoremap <special> <expr> <Esc>[200~ XTermPasteBegin()
+
+
+" Remove unneeded output in command line below status bar
+set noshowmode  " Get rid of thing like --INSERT--
+set noshowcmd  " Get rid of constant display of last ran command
+set shortmess+=F  " Get rid of the file name displayed in the command line bar

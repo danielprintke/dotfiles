@@ -1,0 +1,55 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Installs missing Homebrew packages. Re-runs when the list changes.
+# packages: {{ .packages.darwin.brews | join " " }}
+set -u
+if ! command -v brew >/dev/null 2>&1; then
+    echo "dotfiles: Homebrew not found; skipping package install." >&2
+    exit 0
+fi
+missing=()
+for pkg in {{ .packages.darwin.brews | join " " }}; do
+    brew list --formula "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+    echo "dotfiles: installing ${missing[*]}"
+    brew install "${missing[@]}" || echo "dotfiles: some packages failed to install" >&2
+fi
+{{- else if and (eq .chezmoi.os "linux") .is_debian -}}
+#!/bin/bash
+# Installs missing apt packages. Re-runs when the list changes.
+# Without root or sudo it only reports what is missing and carries on.
+# packages: {{ .packages.debian.apt | join " " }}
+set -u
+missing=()
+for pkg in {{ .packages.debian.apt | join " " }}; do
+    dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+done
+# eza is packaged from Debian 13; older releases ship exa
+if ! command -v eza >/dev/null 2>&1 && ! command -v exa >/dev/null 2>&1; then
+    if apt-cache show eza >/dev/null 2>&1; then missing+=(eza); else missing+=(exa); fi
+fi
+
+if [ "${#missing[@]}" -gt 0 ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        run=""
+    elif command -v sudo >/dev/null 2>&1 && { sudo -n true 2>/dev/null || [ -t 0 ]; }; then
+        run="sudo"
+    else
+        echo "dotfiles: no root or sudo; install these yourself when you can: ${missing[*]}" >&2
+        missing=()
+    fi
+    if [ "${#missing[@]}" -gt 0 ]; then
+        echo "dotfiles: installing ${missing[*]}"
+        $run apt-get update -qq
+        DEBIAN_FRONTEND=noninteractive $run apt-get install -y -qq "${missing[@]}" \
+            || echo "dotfiles: some packages failed to install" >&2
+    fi
+fi
+
+# Debian installs bat as "batcat"
+if ! command -v bat >/dev/null 2>&1 && command -v batcat >/dev/null 2>&1; then
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
+fi
+{{- end -}}

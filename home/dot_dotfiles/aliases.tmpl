@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Managed by chezmoi. Generic aliases only: work and tool-specific aliases
+# belong in ~/.dotfiles/local.d/*.zsh (the private overlay).
+
+#Aliases
+
+alias zshconf="chezmoi edit --apply ~/.zshrc"
+alias ohmyzsh="vim ~/.oh-my-zsh"
+if command -v eza >/dev/null 2>&1; then
+    alias ls='eza --git -h --color=always'
+elif command -v exa >/dev/null 2>&1; then
+    alias ls='exa --git -h --color=always'
+fi
+alias lsa='ls -a'
+alias c='clear'
+alias e=$EDITOR
+alias b='popd'
+alias remo='printf '"'"'\e[?1000l'"'"
+{{- if eq .chezmoi.os "darwin" }}
+
+alias wificonnect='~/.dotfiles/wificonnect'
+{{- end }}
+
+# Make watch use my aliases, provide timestamp, and remove title
+if command -v watch >/dev/null 2>&1; then
+    function watch()
+    {
+        command watch -t -x $SHELL -c "source $HOME/.dotfiles/aliases; date; echo; $*;"
+    }
+fi
+
+# Second chezmoi instance for the private work overlay (internal GitLab repo).
+# Same commands as chezmoi: `chezmoi-work init <repo-url>`, `chezmoi-work apply`, ...
+function chezmoi-work()
+{
+    chezmoi --source "$HOME/.local/share/chezmoi-work" \
+            --config "$HOME/.config/chezmoi-work/chezmoi.toml" \
+            --persistent-state "$HOME/.config/chezmoi-work/chezmoistate.boltdb" \
+            --cache "$HOME/.cache/chezmoi-work" "$@"
+}

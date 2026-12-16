@@ -1,0 +1,40 @@
+#!/bin/bash
+# wifi_connect.sh — join hidden Wi-Fi on macOS
+
+SSID="$1"
+PASSWORD="$2"
+
+if [ -z "$SSID" ] || [ -z "$PASSWORD" ]; then
+    echo "Usage: $0 <SSID> <Password>"
+    exit 1
+fi
+
+# Find the Wi-Fi device (usually en0)
+DEVICE=$(networksetup -listallhardwareports | awk '/Wi-Fi/{getline; print $2}')
+
+if [ -z "$DEVICE" ]; then
+    echo "❌ Could not find Wi-Fi interface"
+    exit 1
+fi
+
+echo "✅ Using Wi-Fi interface: $DEVICE"
+
+# Check if SSID is already in preferred networks
+if networksetup -listpreferredwirelessnetworks "$DEVICE" | grep -Fxq "$SSID"; then
+    echo "ℹ️ SSID '$SSID' already saved in preferred networks."
+else
+    echo "➕ Adding '$SSID' to preferred networks..."
+    networksetup -addpreferredwirelessnetworkatindex "$DEVICE" "$SSID" 0 WPA2 "$PASSWORD"
+fi
+
+# Try to connect
+echo "🔗 Connecting to '$SSID'..."
+networksetup -setairportnetwork "$DEVICE" "$SSID" "$PASSWORD"
+
+# Verify connection
+CURRENT=$(networksetup -getairportnetwork "$DEVICE" | awk -F': ' '{print $2}')
+if [ "$CURRENT" = "$SSID" ]; then
+    echo "✅ Successfully connected to $SSID"
+else
+    echo "❌ Failed to connect to $SSID"
+fi

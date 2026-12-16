@@ -1,0 +1,22 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/bin/bash
+# Installs tmux plugins with tpm. Re-runs when the plugin list in tmux.conf changes.
+# plugins: {{ regexFindAll "@plugin '[^']+'" (include "dot_tmux/tmux.conf.tmpl") -1 | join " " | sha256sum }}
+set -u
+tpm="$HOME/.tmux/plugins/tpm"
+if ! command -v tmux >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
+    echo "dotfiles: tmux or git missing; skipping tmux plugin install." >&2
+    exit 0
+fi
+if [ -x "$tpm/bin/install_plugins" ]; then
+    "$tpm/bin/install_plugins" ||  echo "dotfiles: tpm plugin install reported errors" >&2
+fi
+{{- if eq .chezmoi.os "darwin" }}
+
+# tmux-plugin-sysstat calls GNU stdbuf, which Homebrew coreutils installs as gstdbuf
+sysstat="$HOME/.tmux/plugins/tmux-plugin-sysstat/scripts/cpu_collect.sh"
+if [ -f "$sysstat" ] && command -v gstdbuf >/dev/null 2>&1 && ! grep -q gstdbuf "$sysstat"; then
+    sed -i '' 's/stdbuf/gstdbuf/g' "$sysstat"
+fi
+{{- end }}
+{{- end -}}

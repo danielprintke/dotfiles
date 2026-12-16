@@ -1,0 +1,42 @@
+# Managed by chezmoi: edit with `chezmoi edit ~/.config/powershell/profile.ps1`.
+# Shared by PowerShell 7 on Windows, macOS and Linux. Mirrors the zsh setup
+# where an equivalent exists.
+
+if (Test-Path "$HOME/.cargo/env.ps1") { . "$HOME/.cargo/env.ps1" }
+
+$env:EDITOR = 'vim'
+
+# --- Line editing: history search and suggestions, like zsh-autosuggestions ---
+if (Get-Module -ListAvailable -Name PSReadLine) {
+    Set-PSReadLineOption -EditMode Emacs -BellStyle None -HistoryNoDuplicates
+    Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
+    Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
+    Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
+    try { Set-PSReadLineOption -PredictionSource History } catch { }
+}
+
+# --- Aliases and functions (see ~/.dotfiles/aliases for the zsh originals) ---
+Set-Alias -Name c -Value Clear-Host
+Set-Alias -Name b -Value Pop-Location
+function e { & $env:EDITOR @args }
+function psconf { chezmoi edit --apply "$HOME/.config/powershell/profile.ps1" }
+
+if (Get-Command eza -ErrorAction SilentlyContinue) {
+    Remove-Item Alias:ls -ErrorAction SilentlyContinue
+    function ls { eza --git -h --color=always @args }
+    function lsa { eza --git -h --color=always -a @args }
+}
+
+# --- Prompt ---
+if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
+    $theme = Join-Path $HOME '.config/powershell/prompt.omp.json'
+    if (Test-Path $theme) {
+        oh-my-posh init pwsh --config $theme | Invoke-Expression
+    } else {
+        oh-my-posh init pwsh | Invoke-Expression
+    }
+}
+
+# --- Per-machine additions (not managed by chezmoi) ---
+$local = Join-Path $HOME '.config/powershell/local.ps1'
+if (Test-Path $local) { . $local }

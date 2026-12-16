@@ -1,0 +1,23 @@
+{{- if eq .chezmoi.os "windows" -}}
+# Installs missing winget packages and the Nerd Font. Re-runs when the list changes.
+# packages: {{ .packages.windows.winget | join " " }}
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Warning "dotfiles: winget not found; skipping package install."
+    exit 0
+}
+$packages = @({{ range $i, $p := .packages.windows.winget }}{{ if $i }}, {{ end }}'{{ $p }}'{{ end }})
+foreach ($id in $packages) {
+    winget list --id $id --exact --accept-source-agreements *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "dotfiles: installing $id"
+        winget install --id $id --exact --silent --accept-source-agreements --accept-package-agreements
+    }
+}
+# Nerd Font used by the prompt and Windows Terminal
+if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
+    $installed = [System.Drawing.Text.InstalledFontCollection, System.Drawing]::new().Families.Name
+    if ($installed -notcontains 'MesloLGM Nerd Font') {
+        oh-my-posh font install meslo
+    }
+}
+{{- end -}}

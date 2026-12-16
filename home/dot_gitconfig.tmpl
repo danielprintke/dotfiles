@@ -1,0 +1,16 @@
+{{- if or .name .email -}}
+[user]
+{{- if .name }}
+	name = {{ .name }}
+{{- end }}
+{{- if .email }}
+	email = {{ .email }}
+{{- end }}
+{{ end -}}
+[pull]
+	rebase = false
+[init]
+	defaultBranch = main
+[include]
+	# Per-machine git settings (not managed by chezmoi)
+	path = ~/.gitconfig.local

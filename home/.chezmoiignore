@@ -1,0 +1,16 @@
+{{- /* Patterns match TARGET paths. Everything is installed unless ignored here. */ -}}
+{{ if ne .chezmoi.os "darwin" }}
+.dotfiles/wificonnect
+{{ end }}
+{{ if eq .chezmoi.os "windows" }}
+.zshrc
+.zshenv
+.p10k.zsh
+.lessfilter
+.dotfiles
+.tmux
+.tmux.conf
+.vimrc
+{{ else }}
+AppData
+{{ end }}
