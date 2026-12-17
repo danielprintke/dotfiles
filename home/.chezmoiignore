@@ -20,3 +20,8 @@
 {{ else }}
 AppData
 {{ end }}
+
+{{- /* Files that tools generate inside downloaded components at run time
+       (zsh compiled scripts, vim help tags). Left alone, never removed. */}}
+.oh-my-zsh/**/*.zwc
+.vim/pack/**/doc/tags
