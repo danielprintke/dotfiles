@@ -1,0 +1,29 @@
+#!/bin/sh
+# Second chezmoi instance for the private work overlay (internal GitLab repo).
+# Same commands as chezmoi: `chezmoi-work init <repo-url>`, `chezmoi-work apply`, ...
+# A real command rather than a shell function, so it also works from bash and
+# under wrappers such as proxychains.
+if command -v chezmoi >/dev/null 2>&1; then
+    cz=chezmoi
+elif [ -x "$HOME/.local/bin/chezmoi" ]; then
+    cz="$HOME/.local/bin/chezmoi"
+else
+    echo "chezmoi-work: chezmoi not found" >&2
+    exit 127
+fi
+src="$HOME/.local/share/chezmoi-work"
+
+# `init <repo>` does nothing, silently, when the source folder already exists,
+# for example after a bare `chezmoi-work init`. Say so instead.
+if [ "${1-}" = init ] && [ $# -ge 2 ] && [ -d "$src" ]; then
+    case " $* " in
+        *" --help "*|*" -h "*) ;;
+        *) echo "chezmoi-work: $src already exists, so nothing will be cloned." >&2
+           echo "chezmoi-work: if it is empty or wrong, remove it and run init again." >&2 ;;
+    esac
+fi
+
+exec "$cz" --source "$src" \
+           --config "$HOME/.config/chezmoi-work/chezmoi.toml" \
+           --persistent-state "$HOME/.config/chezmoi-work/chezmoistate.boltdb" \
+           --cache "$HOME/.cache/chezmoi-work" "$@"

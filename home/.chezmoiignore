@@ -17,6 +17,7 @@
 .tmux
 .tmux.conf
 .vimrc
+.local
 {{ else }}
 AppData
 {{ end }}

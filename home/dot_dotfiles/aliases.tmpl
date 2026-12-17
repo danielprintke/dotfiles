@@ -28,13 +28,3 @@ if command -v watch >/dev/null 2>&1; then
         command watch -t -x $SHELL -c "source $HOME/.dotfiles/aliases; date; echo; $*;"
     }
 fi
-
-# Second chezmoi instance for the private work overlay (internal GitLab repo).
-# Same commands as chezmoi: `chezmoi-work init <repo-url>`, `chezmoi-work apply`, ...
-function chezmoi-work()
-{
-    chezmoi --source "$HOME/.local/share/chezmoi-work" \
-            --config "$HOME/.config/chezmoi-work/chezmoi.toml" \
-            --persistent-state "$HOME/.config/chezmoi-work/chezmoistate.boltdb" \
-            --cache "$HOME/.cache/chezmoi-work" "$@"
-}

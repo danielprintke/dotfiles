@@ -65,7 +65,7 @@ exist. For anything specific to one machine, use the unmanaged drop-ins:
 - `~/.config/powershell/local.ps1` sourced by the PowerShell profile
 
 Work-specific content lives in a separate private repo that fills those
-drop-ins, applied with the `chezmoi-work` function (same commands as chezmoi).
+drop-ins, applied with the `chezmoi-work` command (`~/.local/bin/chezmoi-work`) (same commands as chezmoi).
 
 ## Secrets
 
