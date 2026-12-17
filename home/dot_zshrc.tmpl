@@ -147,7 +147,27 @@ zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview 'SYSTEMD_COLORS=1 systemctl
 zstyle ':completion:*:descriptions' format
 
 # Enable fzf-tab to use tmux popup menu
-zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
+# ...through a small wrapper: a tmux popup cannot change size once it is open,
+# so the size is decided up front. When the list of completions contains an
+# image file, the popup is opened as tall as the space above or below the
+# cursor allows, so the image preview is as large as possible. Otherwise it
+# keeps fzf-tab's normal height (the length of the list).
+ftb-tmux-popup-images() {
+  emulate -L zsh -o extended_glob
+  local list=${tmp_dir:-${TMPPREFIX:-/tmp/zsh}-fzf-tab-$USER}/completions.$$
+  local ctx=":fzf-tab:$_ftb_curcontext" ret=0
+  local -a min
+  if (( $+TMUX_PANE )) && [[ -r $list ]] && command grep -aqiE \
+       '\.(png|jpe?g|gif|bmp|webp|tiff?|heic|avif|ico|svg)([^[:alnum:]._-]|$)' $list; then
+    zstyle -a $ctx popup-min-size min || min=(0 0)
+    # 999 is cut down by fzf-tab to what actually fits on screen
+    zstyle $ctx popup-min-size ${min[1]:-0} 999
+    { ftb-tmux-popup "$@"; ret=$? } always { zstyle -d $ctx popup-min-size }
+    return ret
+  fi
+  ftb-tmux-popup "$@"
+}
+zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup-images
 zstyle ':fzf-tab:complete:*' popup-pad 200 10
 # set list-colors to enable filename colorizing
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
