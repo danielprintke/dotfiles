@@ -42,9 +42,14 @@ if [ -d "$1" ] || [ "$kind" = directory ]; then
 elif [ "$category" = image ]; then
     # Character art sized to the preview pane. Without -f, chafa may pick an
     # inline-image protocol (sixel, kitty, iTerm) that less and fzf show as blank.
+    # Full colour, highest quality and the finer sextant/wedge shapes give about
+    # three times the detail of the default; a chafa too old to know those
+    # shapes falls back to the default set.
     if has chafa; then
-        chafa -f symbols --animate off --color-space din99d \
-            -s "${FZF_PREVIEW_COLUMNS:-80}x${FZF_PREVIEW_LINES:-25}" "$1"
+        size="${FZF_PREVIEW_COLUMNS:-80}x${FZF_PREVIEW_LINES:-25}"
+        chafa -f symbols --animate off --color-space din99d -w 9 -c full \
+            --symbols block+border+space+sextant+wedge -s "$size" "$1" 2>/dev/null \
+        || chafa -f symbols --animate off --color-space din99d -s "$size" "$1"
     fi
     if has exiftool; then exiftool "$1"; else file -bL "$1"; fi
 elif [ "$kind" = vnd.openxmlformats-officedocument.spreadsheetml.sheet ] || \
