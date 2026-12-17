@@ -281,13 +281,17 @@ set -g status on
 set -g status-interval 5
 set -g status-position top
 set -g status-justify left
+# Room for the 20-character session name plus its padding (tmux's default is 10).
+# This is a maximum: shorter names take only the space they need.
+set -g status-left-length 22
 set -g status-right-length 120
 
 
 
 # define widgets we're going to use in status bar
 # note, that this is not the complete list, some of them are loaded from plugins
-wg_session="#[fg=$color_session_text] #S #[default]"
+# Session name, cut at 20 characters (long auto-generated hostnames)
+wg_session="#[fg=$color_session_text] #{=20:session_name} #[default]"
 #wg_battery="#{battery_status_fg} #{battery_icon} #{battery_percentage}"
 wg_battery="#{battery_status_fg} #{battery_percentage}"
 wg_date="#[fg=$color_secondary]%a %h %d %I:%M%p#[default]"
@@ -373,7 +377,10 @@ set -g @plugin 'tmux-plugins/tmux-prefix-highlight'
 set -g @plugin 'tmux-plugins/tmux-online-status'
 set -g @plugin 'tmux-plugins/tmux-sidebar'
 set -g @plugin 'tmux-plugins/tmux-copycat'
+{{- /* tmux-open needs a desktop opener: macOS has one, headless Linux does not */}}
+{{- if or (eq .chezmoi.os "darwin") (lookPath "xdg-open") }}
 set -g @plugin 'tmux-plugins/tmux-open'
+{{- end }}
 set -g @plugin 'samoshkin/tmux-plugin-sysstat'
 # Personal fork, floating-panes branch (upstream is tmux-plugins/tmux-resurrect)
 set -g @plugin 'nullbyte61/tmux-resurrect#floating-panes'
