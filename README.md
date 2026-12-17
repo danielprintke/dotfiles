@@ -24,7 +24,8 @@ Windows (PowerShell), then repeat the Linux line inside WSL Debian:
 
 `init` asks a few things once per machine: git name, git email, on Linux
 whether to attach to tmux automatically on SSH login (and that session's name,
-default `<hostname>_tmux`), and which
+default `<hostname>_tmux`, plus whether tmux keeps a forwarded SSH agent usable
+across reconnects), and which
 secrets backend to use. Answers are kept in `~/.config/chezmoi/chezmoi.toml`
 on that machine, not in this repo.
 
@@ -66,6 +67,22 @@ exist. For anything specific to one machine, use the unmanaged drop-ins:
 
 Work-specific content lives in a separate private repo that fills those
 drop-ins, applied with the `chezmoi-work` command (`~/.local/bin/chezmoi-work`) (same commands as chezmoi).
+
+## Copying from tmux over SSH
+
+Pressing Enter or `y` on a selection in tmux copy mode puts it in the clipboard
+of the person who pressed the key, on their own machine, through their terminal
+(OSC 52). Other people attached to the same session are not affected, and tmux
+adds no size limit. 
+
+If a terminal does not support it, pull the latest tmux copy from your own
+Mac instead. Nothing needs installing; `ssh` and `pbcopy` are part of macOS:
+
+    ssh <host> 'tmux -S ~/.tmux/tmux.socket save-buffer -' | pbcopy
+
+On a machine with these dotfiles, `tclip <host>` does the same.
+Inside tmux on the remote host, prefix + `Y` shows these instructions in a
+popup that stays up until dismissed, on your screen only.
 
 ## Secrets
 

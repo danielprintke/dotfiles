@@ -1,0 +1,35 @@
+#!/bin/sh
+# Pull the latest tmux copy from a remote host into this machine's clipboard.
+#
+#   tclip <ssh-host>
+#
+# The fallback for when copying in tmux does not reach the clipboard by itself
+# (a terminal without OSC 52 support, or one with it switched off). It needs
+# nothing but ssh, has no size limit, and works for whoever runs it, however
+# many people are attached to the session. Without these dotfiles, the same is:
+#   ssh <host> 'tmux -S ~/.tmux/tmux.socket save-buffer -' | pbcopy
+if [ $# -ne 1 ]; then
+    echo "usage: tclip <ssh-host>" >&2
+    exit 2
+fi
+if command -v pbcopy >/dev/null 2>&1; then
+    paste_cmd=pbcopy
+elif command -v clip.exe >/dev/null 2>&1; then
+    paste_cmd=clip.exe
+elif command -v wl-copy >/dev/null 2>&1; then
+    paste_cmd=wl-copy
+elif command -v xclip >/dev/null 2>&1; then
+    paste_cmd="xclip -selection clipboard"
+else
+    echo "tclip: no clipboard command found on this machine" >&2
+    exit 1
+fi
+tmp=$(mktemp) || exit 1
+trap 'rm -f "$tmp"' EXIT
+# Use the shared socket the dotfiles set up if it is there, else tmux's default.
+# shellcheck disable=SC2016
+if ! ssh -o BatchMode=no "$1" 's="$HOME/.tmux/tmux.socket"; if [ -S "$s" ]; then tmux -S "$s" save-buffer -; else tmux save-buffer -; fi' > "$tmp"; then
+    echo "tclip: could not read a tmux buffer on $1" >&2
+    exit 1
+fi
+$paste_cmd < "$tmp" && echo "tclip: copied $(wc -c < "$tmp" | tr -d ' ') bytes from $1"

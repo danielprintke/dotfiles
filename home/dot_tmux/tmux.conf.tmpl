@@ -214,9 +214,47 @@ bind    -T copy-mode-vi     Escape      send-keys -X cancel
 bind -T copy-mode-vi MouseDown1Pane select-pane \;\
    send-keys -X clear-selection
     
-# iTerm2 works with clipboard out of the box, set-clipboard already set to "external"
-# tmux show-options -g -s set-clipboard
-# set-clipboard on|external
+# --- Clipboard over SSH (OSC 52) ---
+# A copy made in copy mode goes to the clipboard of the machine the person is
+# sitting at, through their terminal, with no size cap from tmux.
+#
+# Allow it for every client whatever its TERM is. By default tmux only does
+# this for TERM=xterm*, so anyone attaching from inside their own tmux
+# (TERM=screen*) or with another terminal type silently got nothing.
+set -as terminal-overrides ',*:Ms=\E]52;%p1%s;%p2%s\007'
+# Let large copies from a nested (remote) tmux through; the default cap is 1 MB.
+# Ignored by tmux versions that do not have the option.
+set -sq input-buffer-size 16777216
+{{- if or (eq .chezmoi.os "darwin") .is_wsl }}
+{{- $clip := "pbcopy" }}{{ if .is_wsl }}{{ $clip = "clip.exe" }}{{ end }}
+
+# This is your own machine: put copies straight on the system clipboard, so
+# it does not depend on the terminal app or its settings. Local copies...
+set -sq copy-command '{{ $clip }}'
+# ...and copies arriving from a remote tmux running inside this one
+# ("on" is what lets tmux accept those).
+set -s set-clipboard on
+set-hook -g pane-set-clipboard 'run-shell -b "tmux save-buffer - | {{ $clip }}"'
+bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel
+{{- else }}
+
+# This is a remote host, possibly with several people attached to one
+# session. tmux's own clipboard support sends every copy to everyone attached,
+# so it is switched off, and Enter / y send the copy only to the person who
+# pressed the key (see ~/.tmux/clip-to-client.sh).
+set -s set-clipboard off
+bind -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel \; run-shell -b "~/.tmux/clip-to-client.sh '#{client_name}'"
+bind -T copy-mode-vi y     send-keys -X copy-pipe-and-cancel \; run-shell -b "~/.tmux/clip-to-client.sh '#{client_name}'"
+bind -T copy-mode-vi C-j   send-keys -X copy-pipe-and-cancel \; run-shell -b "~/.tmux/clip-to-client.sh '#{client_name}'"
+# prefix + Y: how to fetch a copy that did not reach your clipboard. Stays on
+# screen until dismissed, and only on the screen of whoever pressed it.
+bind Y run-shell -b "~/.tmux/clip-help.sh '#{client_name}'"
+{{- end }}
+# Fallback that needs no terminal support and nothing installed, run on your
+# own Mac (ssh and pbcopy are part of macOS):
+#   ssh <host> 'tmux -S ~/.tmux/tmux.socket save-buffer -' | pbcopy
+# `tclip <host>` is the same thing as a short command, for machines that have
+# these dotfiles.
 
 # =====================================
 # ===           Theme               ===

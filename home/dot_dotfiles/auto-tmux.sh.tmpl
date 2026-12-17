@@ -12,5 +12,17 @@ if [ -z "${TMUX:-}" ] && [ -n "${SSH_CONNECTION:-}" ] && command -v tmux >/dev/n
     # The socket lives in ~/.tmux rather than /tmp: it survives /tmp cleanups
     # and avoids permission clashes on shared hosts.
     mkdir -p "$HOME/.tmux"
+{{- if and (hasKey . "tmux_agent_link") .tmux_agent_link }}
+    # A forwarded SSH agent gets a new socket path on every login, which leaves
+    # shells in a long-running session pointing at a dead one. Point a fixed
+    # path at the current socket and hand tmux that instead, so existing panes
+    # keep working after a reconnect. (With two logins at once, the newest wins.)
+    # Opt-in at `chezmoi init`: on a login shared by several people it would hand
+    # everyone in the session the latest person's agent.
+    if [ -S "${SSH_AUTH_SOCK:-}" ] && [ "$SSH_AUTH_SOCK" != "$HOME/.tmux/agent.sock" ]; then
+        ln -sf "$SSH_AUTH_SOCK" "$HOME/.tmux/agent.sock"
+        export SSH_AUTH_SOCK="$HOME/.tmux/agent.sock"
+    fi
+{{- end }}
     tmux -S "$HOME/.tmux/tmux.socket" new-session -A -s {{ .tmux_session | squote }}
 fi

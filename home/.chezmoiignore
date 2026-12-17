@@ -2,6 +2,9 @@
 {{ if ne .chezmoi.os "darwin" }}
 .dotfiles/wificonnect
 {{ end }}
+{{ if and (ne .chezmoi.os "darwin") (not (and (hasKey . "is_wsl") .is_wsl)) }}
+.local/bin/tclip
+{{ end }}
 {{ if ne .chezmoi.os "linux" }}
 .bashrc
 {{ end }}
