@@ -1,26 +1,76 @@
 #!/usr/bin/env zsh
-# this is a example of .lessfilter, you can change it
+# Preview filter used by less (LESSOPEN) and by fzf-tab's preview pane.
+# lesspipe does not use eza, bat and chafa, so this picks a viewer per file type.
+#
+# Tool names differ per system (Debian installs bat as "batcat" and ships
+# "lesspipe" rather than "lesspipe.sh"), and the fzf-tab popup runs with tmux's
+# PATH, which may lack ~/.local/bin. So every tool is looked up here, and a
+# missing one falls back to something plainer instead of an error.
+
+# lesspipe itself runs ~/.lessfilter first, and this script calls lesspipe for
+# file types it has no viewer for. Without a guard the two call each other
+# forever. On the inner call, exit 1: that tells lesspipe "not handled here".
+[ -n "${LESSFILTER_ACTIVE-}" ] && exit 1
+export LESSFILTER_ACTIVE=1
+
+path=($HOME/.local/bin $path)
+
+has() { (( $+commands[$1] )) }
+
+# Syntax-highlighted text: bat, Debian's batcat, or plain cat.
+show_text() {
+    if has bat; then bat --color=always "$@"
+    elif has batcat; then batcat --color=always "$@"
+    else cat "$@"
+    fi
+}
+
+# Directory listing: eza, the older exa, or ls.
+show_dir() {
+    if has eza; then eza -1 --git -hl --color=always "$1"
+    elif has exa; then exa -1 --git -hl --color=always "$1"
+    else ls -lAh --color=always "$1"
+    fi
+}
+
 mime=$(file -bL --mime-type "$1")
 category=${mime%%/*}
 kind=${mime##*/}
-#if [ -d "$1" ]; then
-if [ "$kind" = directory ]; then
-    eza -1 --git -hl --color=always
-    #eza -1 --git -hl --color=always --icons "$1"
-    #eza --git -hl --color=always --icons "$1"
+
+if [ -d "$1" ] || [ "$kind" = directory ]; then
+    show_dir "$1"
 elif [ "$category" = image ]; then
     # Character art sized to the preview pane. Without -f, chafa may pick an
     # inline-image protocol (sixel, kitty, iTerm) that less and fzf show as blank.
-    chafa -f symbols --animate off --color-space din99d \
-        -s "${FZF_PREVIEW_COLUMNS:-80}x${FZF_PREVIEW_LINES:-25}" "$1"
-    exiftool "$1"
+    if has chafa; then
+        chafa -f symbols --animate off --color-space din99d \
+            -s "${FZF_PREVIEW_COLUMNS:-80}x${FZF_PREVIEW_LINES:-25}" "$1"
+    fi
+    if has exiftool; then exiftool "$1"; else file -bL "$1"; fi
 elif [ "$kind" = vnd.openxmlformats-officedocument.spreadsheetml.sheet ] || \
     [ "$kind" = vnd.ms-excel ]; then
-    in2csv --no-header-row "$1" | xsv table | bat -ltsv --color=always
+    if has in2csv && has xsv; then
+        in2csv --no-header-row "$1" | xsv table | show_text -ltsv
+    elif has in2csv; then
+        in2csv --no-header-row "$1" | show_text -lcsv
+    else
+        file -bL "$1"
+    fi
 elif [ "$category" = text ]; then
-    bat --color=always "$1"
+    show_text "$1"
 else
-    lesspipe.sh "$1" | bat --color=always
+    # Archives, PDFs and so on: let lesspipe describe them if it can.
+    out=""
+    if has lesspipe.sh; then out=$(lesspipe.sh "$1" 2>/dev/null)
+    elif has lesspipe; then out=$(lesspipe "$1" 2>/dev/null)
+    fi
+    if [ -n "$out" ]; then
+        print -r -- "$out" | show_text
+    elif [ "$(file -bL --mime-encoding "$1")" = binary ]; then
+        # Printing something here stops less asking "may be a binary file".
+        print -r -- "$mime"
+        file -bL "$1"
+    else
+        show_text "$1"
+    fi
 fi
-# lesspipe.sh don't use eza, bat and chafa, it use ls and exiftool. so we create a lessfilter.
-
